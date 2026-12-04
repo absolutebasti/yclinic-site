@@ -157,7 +157,7 @@ button { font: inherit; color: inherit; }
 .intro { text-align: center; }
 .intro-zm, .zm { width: 54px; height: 54px; margin: 0 auto 26px; display: block; fill: var(--ink); }
 .zm-bogen { fill: none; stroke: var(--ink); stroke-width: 26; }
-.intro-text { font-size: clamp(1.45rem, 1.05rem + 1.7vw, 2.4rem); line-height: 1.32; font-weight: 360; letter-spacing: -0.012em; margin: 0 auto; max-width: 30ch; hyphens: manual; }
+.intro-text { font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.4rem); line-height: 1.32; font-weight: 360; letter-spacing: -0.012em; margin: 0 auto; max-width: 30ch; hyphens: manual; }
 
 /* ---------- Behandlungen: eine Karte wie eine Speisekarte, zum Aufklappen ---------- */
 .menue { position: relative; background: var(--white); border: 1px solid var(--line); max-width: 920px; margin-inline: auto; padding: 10px clamp(26px, 4.4vw, 52px); }
@@ -390,7 +390,8 @@ address { font-style: normal; font-size: 1.3rem; line-height: 1.45; margin-botto
   .rv [data-reveal].in > :nth-child(3) { transition-delay: 180ms; }
   .rv [data-reveal].in > :nth-child(4) { transition-delay: 270ms; }
   /* Einleitung: Wörter werden beim Scrollen dunkel */
-  .rv [data-worte] .w { opacity: 0.2; transition: opacity 0.4s ease-out; }
+  /* 0.5 hält bei dieser Schriftgröße (ab 24 px) den Kontrast von 3:1 */
+  .rv [data-worte] .w { opacity: 0.5; transition: opacity 0.4s ease-out; }
   .rv [data-worte] .w.an { opacity: 1; }
   /* Ablauf: Schritte nacheinander */
   .rv .pos .ablauf li { opacity: 0; transform: translateY(10px); transition: opacity 0.2s ease-out, transform 0.2s ease-out; }
