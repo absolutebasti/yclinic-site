@@ -1,10 +1,12 @@
-// Nur Bedienung: Öffnungsstatus, heutiger Tag, Terminanfrage, Karte nach Klick, Fotos groß, Einblenden.
-// Ohne JavaScript bleibt alles sichtbar und jeder Knopf führt direkt zu Instagram.
+// Nur Bedienung und Bewegung: Öffnungsstatus, heutiger Tag, Behandlungen aufklappen, Terminanfrage, Karte nach Klick,
+// Fotos groß, Scroll-Effekte. Ohne JavaScript bleibt alles sichtbar und jeder Knopf führt direkt zu Instagram.
 (function () {
   "use strict";
 
   var cfg = window.__YC__ || { zeiten: [], zu: [], behandlungen: [] };
   var TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+  var ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var doc = document.documentElement;
 
   // ---------- Öffnungsstatus (Uhrzeit in Berlin, egal wie das Gerät eingestellt ist) ----------
   function jetztBerlin() {
@@ -59,25 +61,125 @@
   var heuteTag = jetztBerlin().datum.getUTCDay();
   document.querySelectorAll('[data-tag="' + heuteTag + '"]').forEach(function (el) { el.classList.add("today"); });
 
-  // ---------- Ablauf der Behandlungen: am Handy zugeklappt ----------
-  if (window.matchMedia && window.matchMedia("(max-width: 759px)").matches) {
-    document.querySelectorAll("[data-ablauf]").forEach(function (d) { d.removeAttribute("open"); });
+  // ---------- Behandlungen aufklappen ----------
+  var posten = Array.prototype.slice.call(document.querySelectorAll("[data-akk] .pos"));
+  function setze(pos, offen) {
+    pos.classList.toggle("offen", offen);
+    var b = pos.querySelector(".pos-btn");
+    if (b) b.setAttribute("aria-expanded", String(offen));
   }
-
-  // ---------- Kopfleiste: Linie, sobald gescrollt ----------
-  var kopf = document.querySelector(".head");
-  function linie() { if (kopf) kopf.classList.toggle("lift", window.scrollY > 8); }
-  window.addEventListener("scroll", linie, { passive: true });
-  linie();
+  posten.forEach(function (pos) {
+    setze(pos, pos.classList.contains("offen"));
+    pos.querySelector(".pos-btn").addEventListener("click", function () { setze(pos, !pos.classList.contains("offen")); });
+  });
+  // Link direkt auf eine Behandlung (#b-microneedling) klappt sie auf
+  function ausAdresse() {
+    var ziel = location.hash && document.getElementById(location.hash.slice(1));
+    if (ziel && ziel.classList.contains("pos")) setze(ziel, true);
+  }
+  ausAdresse();
+  window.addEventListener("hashchange", ausAdresse);
 
   // ---------- Einblenden beim Scrollen (einmal) ----------
   var reveal = document.querySelectorAll("[data-reveal]");
-  if ("IntersectionObserver" in window) {
-    document.documentElement.classList.add("rv");
+  var bewegt = !ruhig && "IntersectionObserver" in window;
+  if (bewegt) {
+    doc.classList.add("rv");
     var rv = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); rv.unobserve(e.target); } });
-    }, { rootMargin: "0px 0px -6% 0px" });
+    }, { rootMargin: "0px 0px -7% 0px" });
     reveal.forEach(function (el) { rv.observe(el); });
+  }
+
+  // ---------- Scroll-Effekte ----------
+  var kopf = document.querySelector(".head");
+  var pxScroll = Array.prototype.slice.call(document.querySelectorAll("[data-px-s]"));   // Hero: läuft mit dem Scrollweg
+  var pxMitte = Array.prototype.slice.call(document.querySelectorAll("[data-px]"));      // Bild im Rahmen
+  var worte = Array.prototype.slice.call(document.querySelectorAll("[data-worte]")).map(function (el) {
+    return { el: el, w: el.querySelectorAll(".w"), n: -1 };
+  });
+  var reihen = Array.prototype.slice.call(document.querySelectorAll("[data-lauf]")).map(function (el) {
+    return { el: el, dir: +el.getAttribute("data-lauf"), sichtbar: false };
+  });
+  var letztesY = window.scrollY, geplant = false;
+
+  // zweite Fotoreihe beginnt am Ende, damit beide gegeneinander laufen können
+  function reihenStart() {
+    reihen.forEach(function (r) { if (r.dir < 0) r.el.scrollLeft = r.el.scrollWidth; });
+  }
+  if (bewegt && reihen.length) {
+    reihenStart();
+    window.addEventListener("load", reihenStart);
+    var ro = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { reihen.forEach(function (r) { if (r.el === e.target) r.sichtbar = e.isIntersecting; }); });
+    });
+    reihen.forEach(function (r) { ro.observe(r.el); });
+  }
+
+  function bild() {
+    geplant = false;
+    var y = window.scrollY, vh = window.innerHeight, dy = y - letztesY;
+
+    // Kopfleiste: Linie, sobald gescrollt; beim Runterscrollen weg, beim Hochscrollen wieder da
+    if (kopf) {
+      kopf.classList.toggle("lift", y > 8);
+      if (y < 160 || dy < -4) kopf.classList.remove("weg");
+      else if (dy > 4) kopf.classList.add("weg");
+    }
+
+    if (bewegt) {
+      // Hero-Bilder wandern unterschiedlich schnell
+      if (y < vh * 1.4) pxScroll.forEach(function (el) { el.style.setProperty("--py", (y * +el.getAttribute("data-px-s")).toFixed(1) + "px"); });
+
+      // Bild im Rahmen: leicht gegenläufig, gemessen am Rahmen (der sich selbst nicht bewegt)
+      pxMitte.forEach(function (el) {
+        var r = el.parentElement.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > vh + 100) return;
+        var ab = (r.top + r.height / 2 - vh / 2) * +el.getAttribute("data-px");
+        var grenze = r.height * 0.06;
+        el.style.setProperty("--py", Math.max(-grenze, Math.min(grenze, -ab)).toFixed(1) + "px");
+      });
+
+      // Einleitung: Wörter werden nacheinander dunkel
+      worte.forEach(function (o) {
+        var r = o.el.getBoundingClientRect();
+        var p = (vh * 0.86 - r.top) / (r.height + vh * 0.3);
+        var n = Math.round(Math.max(0, Math.min(1, p)) * o.w.length);
+        if (n === o.n) return;
+        for (var i = 0; i < o.w.length; i++) o.w[i].classList.toggle("an", i < n);
+        o.n = n;
+      });
+
+      // Fotoreihen laufen beim Scrollen gegeneinander; Wischen von Hand bleibt möglich
+      if (dy) reihen.forEach(function (r) { if (r.sichtbar) r.el.scrollLeft += dy * 0.42 * r.dir; });
+    }
+    letztesY = y;
+  }
+  function planen() { if (!geplant) { geplant = true; requestAnimationFrame(bild); } }
+  window.addEventListener("scroll", planen, { passive: true });
+  window.addEventListener("resize", planen);
+  bild();
+
+  // ---------- Feste Leiste am Handy ----------
+  var dock = document.querySelector("[data-dock]");
+  if (dock && "IntersectionObserver" in window) {
+    var heroCta = document.querySelector("[data-hero-cta]");
+    var zustand = { vorbei: false, kontakt: false, fuss: false };
+    function dockSetzen() { dock.classList.toggle("an", zustand.vorbei && !zustand.kontakt && !zustand.fuss); }
+    var d1 = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { zustand.vorbei = !e.isIntersecting && e.boundingClientRect.top < 0; });
+      dockSetzen();
+    });
+    if (heroCta) d1.observe(heroCta);
+    var d2 = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.target.hasAttribute("data-kontakt")) zustand.kontakt = e.isIntersecting; else zustand.fuss = e.isIntersecting;
+      });
+      dockSetzen();
+    });
+    var kb = document.querySelector("[data-kontakt]"), fuss = document.querySelector(".foot");
+    if (kb) d2.observe(kb);
+    if (fuss) d2.observe(fuss);
   }
 
   // ---------- Karte erst nach Klick (Einwilligung) ----------
