@@ -137,8 +137,13 @@ button { font: inherit; color: inherit; }
   .hb::after { inset: 10px; }
 }
 .hero-text { text-align: center; max-width: 900px; margin-top: clamp(24px, 4vw, 44px); }
+.hb-logo { background: #b3d3f6; }
 .hero .kicker { margin-bottom: 12px; }
-.hero h1 { margin-bottom: 16px; }
+.hero h1 { margin-bottom: 18px; font-size: clamp(1.6rem, 0.95rem + 2.5vw, 3.3rem); font-weight: 420; line-height: 1.12; letter-spacing: 0.01em; text-transform: uppercase; }
+@media (min-width: 720px) { .hero h1 br { display: none; } }
+.hero-linie { display: block; width: 64px; height: 1px; margin: 0 auto 20px; background: var(--gold); }
+.hero .lead { max-width: 40ch; }
+.hero .cta .btn-dark { min-width: min(100%, 250px); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.9375rem; }
 .lead { font-size: clamp(1.125rem, 1rem + 0.5vw, 1.35rem); line-height: 1.5; color: var(--ink-2); max-width: 36ch; margin: 0 auto 22px; hyphens: manual; -webkit-hyphens: manual; text-wrap: balance; }
 .hero .cta { gap: 10px; }
 @media (max-width: 479px) { .hero .cta .btn { padding: 0 1.15em; } }
