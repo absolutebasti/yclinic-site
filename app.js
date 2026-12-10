@@ -101,6 +101,9 @@
   var reihen = Array.prototype.slice.call(document.querySelectorAll("[data-lauf]")).map(function (el) {
     return { el: el, dir: +el.getAttribute("data-lauf"), sichtbar: false };
   });
+  var fortschritt = document.querySelector("[data-fortschritt]");
+  var heroL = document.querySelector(".hb-l"), heroR = document.querySelector(".hb-r");
+  var heroLogo = document.querySelector(".hb-logo img");
   var letztesY = window.scrollY, geplant = false;
 
   // zweite Fotoreihe beginnt am Ende, damit beide gegeneinander laufen können
@@ -128,8 +131,20 @@
     }
 
     if (bewegt) {
-      // Hero-Bilder wandern unterschiedlich schnell
-      if (y < vh * 1.4) pxScroll.forEach(function (el) { el.style.setProperty("--py", (y * +el.getAttribute("data-px-s")).toFixed(1) + "px"); });
+      // Lesefortschritt oben
+      if (fortschritt) {
+        var hoehe = doc.scrollHeight - vh;
+        fortschritt.style.transform = "scaleX(" + (hoehe > 0 ? Math.min(1, y / hoehe) : 0).toFixed(4) + ")";
+      }
+
+      // Hero: Bilder wandern unterschiedlich schnell, die Seitenbilder weichen nach außen, das Logo kommt näher
+      if (y < vh * 1.4) {
+        pxScroll.forEach(function (el) { el.style.setProperty("--py", (y * +el.getAttribute("data-px-s")).toFixed(1) + "px"); });
+        var p = Math.min(1, y / (vh * 0.9)), weg = (p * Math.min(48, window.innerWidth * 0.06)).toFixed(1);
+        if (heroL) heroL.style.setProperty("--px", "-" + weg + "px");
+        if (heroR) heroR.style.setProperty("--px", weg + "px");
+        if (heroLogo) heroLogo.style.scale = (1 + p * 0.1).toFixed(4);
+      }
 
       // Bild im Rahmen: leicht gegenläufig, gemessen am Rahmen (der sich selbst nicht bewegt)
       pxMitte.forEach(function (el) {
